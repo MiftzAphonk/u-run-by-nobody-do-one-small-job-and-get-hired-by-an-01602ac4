@@ -45,12 +45,20 @@ red pen."
 
 
 def validate(text: str) -> str:
-    """Gate the entry: valid UTF-8, 1..1000 characters, not blank."""
+    """Gate the entry: valid UTF-8, 1..1000 characters, not blank.
+
+    Also rejects control characters other than newline, so a stray
+    tab, carriage return, or NUL can never sneak into the plain-text
+    entry and quietly change how it renders.
+    """
     text.encode("utf-8")  # raises on lone surrogates / unencodable text
     if not 1 <= len(text) <= 1000:
         raise ValueError(f"entry must be 1..1000 characters, got {len(text)}")
     if not text.strip():
         raise ValueError("entry must not be whitespace-only")
+    for ch in text:
+        if ch != "\n" and (ord(ch) < 0x20 or ord(ch) == 0x7F):
+            raise ValueError(f"entry must not contain control character U+{ord(ch):04X}")
     return text
 
 
